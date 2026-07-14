@@ -1,0 +1,19 @@
+# editor / IDE
+.idea/
+.vscode/
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# outputs / artifacts (large, regenerable — live in config.OUTDIR)
+mlp_spot_caller_out/
+*.npy
+*.npz
+*.csv
+*.html
+
+# but keep the rendered README diagrams
+!docs/*.png
