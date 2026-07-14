@@ -14,6 +14,7 @@ import spot_caller as sc                                             # noqa: E40
 
 
 def main(inputs_path):
+    sc.setup_logging()          # this script is the top-level app: show progress
     d = sc.load_inputs(inputs_path)
     print("inputs:", d["meta"])
 

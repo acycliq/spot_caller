@@ -9,6 +9,9 @@ import numpy as np
 import torch
 
 from .model import GeneNet, selfsup_loss
+from .logger import get_logger
+
+logger = get_logger("train")
 
 
 def _as_device_tensor(a, device, dtype=torch.float32):
@@ -18,7 +21,7 @@ def _as_device_tensor(a, device, dtype=torch.float32):
 
 def train(colours, dictionary, *, hidden=128, k=2, epochs=30, bs=1024, lr=2e-3,
           seed=0, device="cuda", train_idx=None, eval_idx=None,
-          on_epoch=None, log=print):
+          on_epoch=None):
     """Train a GeneNet label-free on `colours` against the fixed `dictionary`.
 
     colours    : (N, R, C) array/tensor of normalized spot colours
@@ -67,10 +70,10 @@ def train(colours, dictionary, *, hidden=128, k=2, epochs=30, bs=1024, lr=2e-3,
         msg = f"epoch {ep:2d}  train {train_loss:.4f}"
         if held_loss is not None:
             msg += f"  held {held_loss:.4f}"
-        log(msg + f"  ({time.time() - t0:.0f}s)")
+        logger.info(msg + f"  ({time.time() - t0:.0f}s)")
 
         if on_epoch is not None:
             on_epoch(ep, model, {"train_loss": train_loss, "held_loss": held_loss})
 
-    log(f"train done in {time.time() - t0:.0f}s")
+    logger.info(f"train done in {time.time() - t0:.0f}s")
     return model

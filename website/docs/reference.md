@@ -53,6 +53,17 @@ through. Write it with `spots.to_csv(...)`.
 spots = sc.fit(colours, dictionary, gene_names, positions, intensity, opts={"epochs": 50})
 ```
 
+## Logging
+
+spot_caller only emits through the `spot_caller` logger and never configures logging at import,
+so importing it is silent and leaves the root logger and any host application's logging untouched.
+
+- **Embedded in a bigger app:** do nothing. Configure your own logging; spot_caller's records
+  propagate to it like any other library's.
+- **As the top-level app (a script/notebook):** call `sc.setup_logging()` once to render progress.
+  It attaches a stdout handler to the `spot_caller` logger only, never the root logger, so it
+  cannot disturb anyone else's handlers. `scripts/run.py` does this.
+
 ## Layout
 
 ```
@@ -61,6 +72,8 @@ spot_caller/
 │   ├── __init__.py         public API: fit, train, call, load_inputs, ...
 │   ├── api.py              gateway: fit / train / call (like pciSeq.fit)
 │   ├── config.py           DEFAULT_OPTS
+│   ├── logger.py           library-friendly logging (setup_logging)
+│   ├── validate.py         input shape checks
 │   ├── io_utils.py         load_inputs, get_out_dir
 │   ├── model.py            MLP + leave-out-rounds loss
 │   ├── train.py            training loop (takes a logger)

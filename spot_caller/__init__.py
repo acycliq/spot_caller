@@ -15,6 +15,7 @@ The model and training are pure numpy/torch and take plain arrays; io helpers re
 optional .npy input directory.
 """
 from .config import DEFAULT_OPTS
+from .logger import setup_logging, get_logger
 from .io_utils import load_inputs, get_out_dir
 from .validate import validate_inputs
 from .model import GeneNet, selfsup_loss, reconstruct
@@ -24,5 +25,6 @@ from .api import train, call, fit
 
 __all__ = ["fit", "train", "call",
            "load_inputs", "get_out_dir", "DEFAULT_OPTS", "validate_inputs",
+           "setup_logging", "get_logger",
            "call_spots", "spots_dataframe", "write_pciseq_csv",
            "GeneNet", "selfsup_loss", "reconstruct"]
