@@ -8,7 +8,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config                                                        # noqa: E402
-from mlp_caller.export import write_pciseq_csv                        # noqa: E402
+from spot_caller.export import write_pciseq_csv                      # noqa: E402
 
 
 def main():

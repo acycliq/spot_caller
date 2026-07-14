@@ -1,14 +1,13 @@
-"""Central configuration: paths + hyperparameters. Edit the paths for your machine
-(or override with the MLP_NOTEBOOK / MLP_OUTDIR environment variables)."""
+"""Configuration: input bundle path, output dir, hyperparameters. spot_caller is agnostic to
+where the data came from; it only reads a bundle (see bundle.py). Override paths with the
+SPOT_CALLER_INPUT / SPOT_CALLER_OUTDIR environment variables."""
 import os
 
-# --- INPUT: a coppafisher Notebook that has been run at least up to OMP ---
-NOTEBOOK = os.environ.get("MLP_NOTEBOOK", "/home/dimitris/data/pciSeq_HC_silver/notebook")
+# INPUT: a spot_caller input bundle, produced by an adapter (see bundle.py / README).
+INPUT = os.environ.get("SPOT_CALLER_INPUT", "/home/dimitris/data/spot_caller_bundle")
 
-# --- OUTPUT: where artifacts (probs, meta, CSVs) are written ---
-OUTDIR = os.environ.get("MLP_OUTDIR", "/home/dimitris/data/spot_caller_out")
-
-N_TILES = 9          # how many tile_{t} groups to look for in nb.omp.results
+# OUTPUT: where probs, calls, and CSVs are written.
+OUTDIR = os.environ.get("SPOT_CALLER_OUTDIR", "/home/dimitris/data/spot_caller_out")
 
 # --- training hyperparameters (the validated leave-out-rounds recipe) ---
 HIDDEN      = 128

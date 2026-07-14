@@ -3,9 +3,10 @@
 An unsupervised classifier that matches each site against a list of known barcodes and decodes 
 it to a single gene
 
-The code separates a pipeline-agnostic core, which operates on plain arrays, from a swappable
-adapter that supplies them (here, a coppafisher notebook). The core does not import coppafisher
-and does not read files.
+The code is a pipeline-agnostic caller that operates on plain arrays. It reads an input bundle
+(a directory of `.npy` files) and knows nothing about where the data came from. An adapter that
+produces the bundle from a specific pipeline lives in a separate repo, `coppafisher_experiments/`.
+spot_caller does not import coppafisher.
 
 ## 1. Spot representation
 
@@ -31,8 +32,9 @@ gene labels.
 
 ![Pipeline](docs/pipeline.png)
 
-The adapter reads the notebook and passes plain arrays to the core. A different data source
-requires only a different adapter.
+The adapter (in `coppafisher_experiments/`) reads a notebook and writes an input bundle.
+spot_caller reads the bundle and never touches the source. A different data source requires
+only a different adapter that writes the same bundle format.
 
 ## 3. Training (leave-out-rounds)
 
@@ -88,11 +90,12 @@ a sharp match, near 0 is a split between similar genes. Each spot is written as 
 
 ![Architecture](docs/architecture.png)
 
-- `core` (`mlp_caller/`): no coppafisher, no file I/O. Arrays in, calls out. Reusable.
-- `adapter`: the only coppafisher-aware file. Produces the array contract (Section 7). A new
-  pipeline needs a new adapter; the core is unchanged.
-- `viz`: a separate layer the core logs to. Optional.
-- `validation`: a standalone check (Section 8).
+- `spot_caller/`: the core package. No coppafisher, no notebook. Arrays in, calls out. Reusable.
+- `bundle.py`: reads an input bundle into arrays for the core.
+- `viz.py`: a separate layer the core logs to. Optional.
+- `coppafisher_experiments/` (separate repo): the coppafisher-aware code. Its adapter produces
+  the bundle (Section 7); it also holds the validation check (Section 8). A new pipeline needs a
+  new adapter there; spot_caller is unchanged.
 
 ## 6. Diagnostics (Plotly)
 
@@ -108,7 +111,8 @@ Charts render inline and export to a self-contained HTML file:
 
 ## 7. Input contract
 
-The adapter produces these arrays; the core needs nothing else:
+An input bundle is a directory of `.npy` files plus a `bundle.json`. The adapter writes it; the
+core reads it via `bundle.py`. It holds these arrays and nothing else:
 
 | array | shape | meaning |
 |---|---|---|
@@ -124,35 +128,37 @@ per-spot score). `intensity` is passed through.
 
 ## 8. Validation
 
-The method assumes the colours are read and normalized correctly. `validation/reproduce_vmf.py`
-checks this independently: it re-calls each spot with coppafisher's own scorer and compares to
-coppafisher's stored calls. Agreement is 99.95%.
+The method assumes the colours are read and normalized correctly. This is checked in the
+separate `coppafisher_experiments/` repo (`reproduce_vmf.py`): it re-calls each spot with
+coppafisher's own scorer and compares to coppafisher's stored calls. Agreement is 99.95%.
 
-It imports only the adapter and coppafisher's scorer, not the model, training, or export.
+That check lives with the adapter, not in spot_caller: it imports coppafisher's scorer, not the
+model, training, or export.
 
 ## 9. Layout
 
 ```
-spot_caller/
-├── config.py               paths + hyperparameters
-├── mlp_caller/             core plugin (numpy/torch)
+spot_caller/                       (this repo, agnostic)
+├── config.py               bundle path, output dir, hyperparameters
+├── bundle.py               read an input bundle into arrays
+├── spot_caller/            core package (numpy/torch)
 │   ├── model.py            MLP + leave-out-rounds loss
 │   ├── train.py            training loop (takes a logger)
 │   ├── infer.py            call spots -> probs, gene, pmax
 │   └── export.py           write Gene,y,x,z,score=1,intensity
-├── adapters/
-│   └── coppafisher_notebook.py   the only coppafisher-aware file
 ├── viz.py                  Plotly diagnostics (Section 6)
-├── validation/
-│   └── reproduce_vmf.py    standalone data-handling check (Section 8)
 ├── docs/
 │   ├── render_diagrams.py  regenerates the diagrams (matplotlib -> PNG)
 │   └── *.png               diagrams embedded above
 ├── notebooks/
-│   └── walkthrough.ipynb   load, train, explain, export
-└── scripts/
-    ├── train_and_call.py   notebook -> trained net -> probs + calls
-    └── make_spots_csv.py   calls -> mlp_input_spots.csv
+│   └── walkthrough.ipynb   load bundle, train, explain, export
+├── scripts/
+│   ├── train_and_call.py   bundle -> trained net -> probs + calls
+│   └── make_spots_csv.py   calls -> mlp_input_spots.csv
+└── coppafisher_experiments/       (separate repo, gitignored here)
+    ├── coppafisher_notebook.py    the coppafisher-aware adapter
+    ├── make_bundle.py             notebook -> input bundle
+    └── reproduce_vmf.py           standalone data-handling check (Section 8)
 ```
 
 ## 10. Design decisions
@@ -170,10 +176,13 @@ spot_caller/
 ## 11. Usage
 
 ```bash
-conda activate pytorch
-python validation/reproduce_vmf.py   # data-handling check
-python scripts/train_and_call.py     # train, call all spots
+conda activate spot_caller
+# once, in the separate adapter repo: build the bundle from a notebook
+python coppafisher_experiments/make_bundle.py --notebook /path/to/notebook --out /path/to/bundle
+# then, agnostic to the source:
+python scripts/train_and_call.py     # read bundle, train, call all spots
 python scripts/make_spots_csv.py     # write spots CSV
 ```
 
+Point spot_caller at a bundle with `SPOT_CALLER_INPUT` (see `config.py`).
 `notebooks/walkthrough.ipynb` runs the same steps interactively.

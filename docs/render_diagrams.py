@@ -48,26 +48,29 @@ def save(fig, name):
 
 # ---------- 1. pipeline ----------
 def pipeline():
-    fig, ax = canvas(13, 3.1, (0, 126), (0, 30))
-    yb = 12
-    box(ax, 12, yb, 20, 10, "coppafisher\nnotebook\n(data source)", "#DfE6EC", fs=10)
-    box(ax, 36, yb, 16, 9, "adapter", ADAPTER, fs=11)
-    # core container
-    ax.add_patch(FancyBboxPatch((52, 3), 48, 22, boxstyle="round,pad=0.02,rounding_size=0.3",
+    fig, ax = canvas(14, 3.7, (0, 150), (0, 34))
+    ax.text(33, 32, "coppafisher_experiments  (separate repo, imports coppafisher)",
+            ha="center", fontsize=9, weight="bold", color="#9a6510")
+    ax.text(112, 32, "spot_caller  (agnostic, no coppafisher)",
+            ha="center", fontsize=9, weight="bold", color="#2c5a86")
+    ax.plot([66, 66], [3, 28], ls="--", color="#9aa5ad", lw=1.3, zorder=0)
+    y = 16
+    box(ax, 13, y, 20, 11, "coppafisher\nnotebook", "#DfE6EC", fs=10)
+    box(ax, 42, y, 24, 11, "adapter +\nmake_bundle.py", ADAPTER, fs=10)
+    box(ax, 66, y, 16, 13, "input\nbundle\n(.npy)", OUT, fs=9.5)
+    # spot_caller container
+    ax.add_patch(FancyBboxPatch((80, 5), 52, 22, boxstyle="round,pad=0.02,rounding_size=0.3",
                  lw=1.4, edgecolor=CORE, facecolor=CORE_BG, zorder=0))
-    ax.text(76, 22.4, "core: pure numpy / torch, no coppafisher", ha="center",
-            fontsize=9.5, weight="bold", color="#2c5a86")
-    box(ax, 62, yb, 15, 8, "train\n(label-free)", CORE, fs=10)
-    box(ax, 78, yb, 13, 8, "trained\nmodel", "#B9D4EC", fs=10)
-    box(ax, 92, yb, 12, 8, "call every\nspot", CORE, fs=10)
-    box(ax, 114, yb, 16, 10, "spots\nCSV", OUT, fs=10)
-    arrow(ax, (22, yb), (28, yb))
-    arrow(ax, (44, yb), (54.5, yb), "normalized colours · dictionary\npositions · intensity", toff=(-3, 7.0))
-    arrow(ax, (69.5, yb), (71.5, yb))
-    arrow(ax, (84.5, yb), (86, yb))
-    arrow(ax, (98, yb), (106, yb))
-    ax.text(114, 20.5, "Gene, y, x, z\nscore=1, intensity", ha="center", va="center",
-            fontsize=8.5, color="#3a4a5a", style="italic")
+    box(ax, 91, y, 15, 9, "train\n(label-free)", CORE, fs=9.5)
+    box(ax, 108, y, 13, 9, "trained\nmodel", "#B9D4EC", fs=9.5)
+    box(ax, 123, y, 13, 9, "call every\nspot", CORE, fs=9.5)
+    box(ax, 143, y, 13, 11, "spots\nCSV", OUT, fs=10)
+    arrow(ax, (23, y), (30, y))
+    arrow(ax, (54, y), (58, y), "writes", toff=(0, 3.0))
+    arrow(ax, (74, y), (83.5, y), "reads", toff=(0, 3.0))
+    arrow(ax, (98.5, y), (101.5, y))
+    arrow(ax, (114.5, y), (116.5, y))
+    arrow(ax, (129.5, y), (136.5, y))
     save(fig, "pipeline.png")
 
 
@@ -109,22 +112,30 @@ def prediction():
 
 # ---------- 4. architecture ----------
 def architecture():
-    fig, ax = canvas(9.5, 6.0, (0, 100), (0, 66))
-    # adapters layer
-    box(ax, 24, 56, 40, 12, "adapters/\ncoppafisher_notebook.py\n(notebook → arrays)", ADAPTER, fs=10)
-    # core container
-    ax.add_patch(FancyBboxPatch((6, 20), 88, 26, boxstyle="round,pad=0.02,rounding_size=0.4",
-                 lw=1.5, edgecolor=CORE, facecolor=CORE_BG, zorder=0))
-    ax.text(50, 43.2, "mlp_caller/  core  (pure, reusable, no coppafisher)",
-            ha="center", fontsize=10.5, weight="bold", color="#2c5a86")
-    for cx, t in [(24, "model.py\nMLP + loss"), (44, "train.py\nloop"),
-                  (63, "infer.py\ncall"), (82, "export.py\nCSV")]:
-        box(ax, cx, 31, 17, 11, t, CORE, fs=9.5)
-    # extras
-    box(ax, 26, 7, 34, 10, "viz.py\nlive Plotly charts", EXTRA, fs=10)
-    box(ax, 72, 7, 40, 10, "validation/reproduce_vmf.py\nstandalone trust-check", EXTRA, fs=9.5)
-    arrow(ax, (24, 50), (24, 46.4), "arrays", toff=(4, -0.5))
-    arrow(ax, (44, 25.5), (34, 12.5), "logs to", rad=0.15, toff=(-3, 1.5))
+    fig, ax = canvas(10, 6.6, (0, 100), (0, 78))
+    # coppafisher_experiments: separate repo, dashed box
+    ax.add_patch(FancyBboxPatch((5, 56), 90, 18, boxstyle="round,pad=0.02,rounding_size=0.3",
+                 lw=1.5, edgecolor="#C79A3A", facecolor="#FBF1DF", ls="--", zorder=0))
+    ax.text(50, 71, "coppafisher_experiments   (separate repo · own git · imports coppafisher)",
+            ha="center", fontsize=9, weight="bold", color="#9a6510")
+    for cx, t in [(22, "coppafisher_\nnotebook.py"), (50, "make_bundle.py"),
+                  (78, "reproduce_vmf.py")]:
+        box(ax, cx, 62, 24, 8, t, ADAPTER, fs=9)
+    # the bundle: the only handoff
+    box(ax, 50, 46, 34, 8, "input bundle   (.npy files)", OUT, fs=9.5)
+    arrow(ax, (50, 58), (50, 50.2), "writes", toff=(6.5, 0))
+    # spot_caller: agnostic core
+    ax.add_patch(FancyBboxPatch((5, 5), 90, 32, boxstyle="round,pad=0.02,rounding_size=0.3",
+                 lw=1.6, edgecolor=CORE, facecolor=CORE_BG, zorder=0))
+    ax.text(50, 34, "spot_caller   (agnostic · no coppafisher)",
+            ha="center", fontsize=10, weight="bold", color="#2c5a86")
+    box(ax, 20, 26, 24, 8, "bundle.py\n(reads bundle)", "#B9D4EC", fs=9)
+    box(ax, 76, 26, 26, 8, "viz.py\n(live Plotly, optional)", EXTRA, fs=9)
+    ax.text(50, 19.5, "spot_caller/  package", ha="center", fontsize=8.5,
+            weight="bold", color="#2c5a86")
+    for cx, t in [(17, "model.py"), (35, "train.py"), (53, "infer.py"), (71, "export.py")]:
+        box(ax, cx, 13, 16, 7, t, CORE, fs=9.5)
+    arrow(ax, (46, 43), (24, 30.2), "reads", rad=0.12, toff=(-2, 1.5))
     save(fig, "architecture.png")
 
 

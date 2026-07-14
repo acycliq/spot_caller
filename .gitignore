@@ -8,8 +8,11 @@ __pycache__/
 *.egg-info/
 .ipynb_checkpoints/
 
-# outputs / artifacts (large, regenerable — live in config.OUTDIR)
-mlp_spot_caller_out/
+# nested independent repo (its own git; not part of spot_caller)
+coppafisher_experiments/
+
+# outputs / artifacts (large, regenerable, live in config.OUTDIR)
+spot_caller_out/
 *.npy
 *.npz
 *.csv

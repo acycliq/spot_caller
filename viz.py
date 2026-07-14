@@ -17,7 +17,7 @@ import torch
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-from mlp_caller.model import reconstruct
+from spot_caller.model import reconstruct
 
 try:
     from IPython.display import display, clear_output
