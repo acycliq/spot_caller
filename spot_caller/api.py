@@ -54,14 +54,13 @@ def call(model, colours, gene_names, positions, intensity, opts=None):
     if len(gene_names) != model.G:
         raise ValueError(f"gene_names has {len(gene_names)} entries but the model has "
                          f"{model.G} genes")
-    _, gene_idx, _ = call_spots(model, np.asarray(colours), device=cfg["device"])
+    gene_idx, _ = call_spots(model, np.asarray(colours), device=cfg["device"])
     return spots_dataframe(gene_names, gene_idx, positions, intensity, score=cfg["score"])
 
 
 def fit(colours, dictionary, gene_names, positions, intensity, opts=None,
-        *, on_epoch=None, train_idx=None, eval_idx=None, **_ignore):
-    """Train then call in one step. Returns the spots DataFrame. `_ignore` lets you splat a
-    whole inputs dict in (fit(**inputs)); extra keys such as ref_gene / meta are skipped."""
+        *, on_epoch=None, train_idx=None, eval_idx=None):
+    """Train then call in one step. Returns the spots DataFrame."""
     validate_inputs(colours, dictionary, gene_names, positions, intensity)
     cfg = _resolve(opts)
     model = train(colours, dictionary, opts=cfg,

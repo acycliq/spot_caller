@@ -1,4 +1,4 @@
-"""Apply a trained GeneNet to spots. All rounds visible at prediction time."""
+"""Apply a trained GeneNet to spots (all rounds visible) and read off each call and confidence."""
 import numpy as np
 import torch
 
@@ -9,22 +9,23 @@ def call_spots(model, colours, device="cuda", bs=200_000):
 
     Returns
     -------
-    probs    : (N, G) float32  full probability over genes (sums to 1 per spot)
-    gene_idx : (N,)   int32     the call = argmax gene
-    pmax     : (N,)   float32   the confidence = max probability
+    gene_idx : (N,) int32    the call = argmax gene
+    pmax     : (N,) float32  the confidence = max probability
+
+    Works in batches and takes the argmax/max per batch, so it never materialises the full
+    (N, G) probability matrix (which would be gigabytes for millions of spots).
     """
     model.eval()
     colours = colours if torch.is_tensor(colours) else torch.as_tensor(colours)
     colours = colours.to(device=device, dtype=torch.float32)
     N, R, C = colours.shape
-    G = model.G
 
-    probs = np.empty((N, G), np.float32)
+    gene_idx = np.empty(N, np.int32)
+    pmax = np.empty(N, np.float32)
     for i in range(0, N, bs):
         xb = colours[i:i + bs]
         vis = torch.ones(xb.shape[0], R, device=device)
-        probs[i:i + xb.shape[0]] = torch.softmax(model(xb, vis), dim=1).cpu().numpy()
-
-    gene_idx = probs.argmax(1).astype(np.int32)
-    pmax = probs.max(1)
-    return probs, gene_idx, pmax
+        conf, idx = torch.softmax(model(xb, vis), dim=1).max(dim=1)
+        gene_idx[i:i + xb.shape[0]] = idx.cpu().numpy()
+        pmax[i:i + xb.shape[0]] = conf.cpu().numpy()
+    return gene_idx, pmax

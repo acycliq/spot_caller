@@ -13,6 +13,9 @@ from .logger import get_logger
 
 logger = get_logger("train")
 
+_HELD_EVAL_CAP = 20_000     # cap the eval slice so the per-epoch held-loss readout stays cheap
+_HELD_EVAL_DRAWS = 3        # average this many random mask draws to smooth the held-loss curve
+
 
 def _as_device_tensor(a, device, dtype=torch.float32):
     t = a if torch.is_tensor(a) else torch.as_tensor(a)
@@ -42,7 +45,8 @@ def train(colours, dictionary, *, hidden=128, k=2, epochs=30, bs=1024, lr=2e-3,
 
     idx = (torch.arange(N, device=device) if train_idx is None
            else _as_device_tensor(train_idx, device, torch.long))
-    eidx = None if eval_idx is None else _as_device_tensor(eval_idx, device, torch.long)[:20_000]
+    eidx = (None if eval_idx is None
+            else _as_device_tensor(eval_idx, device, torch.long)[:_HELD_EVAL_CAP])
 
     t0 = time.time()
     for ep in range(epochs):
@@ -63,9 +67,8 @@ def train(colours, dictionary, *, hidden=128, k=2, epochs=30, bs=1024, lr=2e-3,
             model.eval()
             with torch.no_grad():
                 hb = colours[eidx]
-                # average a few mask draws so the curve is a smooth 'is it done?' signal
                 held_loss = float(np.mean([selfsup_loss(model, hb, dictionary, k).item()
-                                           for _ in range(3)]))
+                                           for _ in range(_HELD_EVAL_DRAWS)]))
 
         msg = f"epoch {ep:2d}  train {train_loss:.4f}"
         if held_loss is not None:
