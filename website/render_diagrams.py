@@ -1,12 +1,12 @@
-"""Render the README flow-charts to PNG images (so they show in any markdown viewer,
-PyCharm included). Run: python docs/render_diagrams.py"""
+"""Render the docs flow-charts to PNG images (embedded in docs/how-it-works.md and
+docs/reference.md). Run: python website/render_diagrams.py"""
 import os
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs")
 
 # palette (works fine as a white card on light or dark backgrounds)
 ADAPTER = "#F6C177"; CORE = "#8FB8DE"; CORE_BG = "#EAF2FA"
@@ -48,29 +48,19 @@ def save(fig, name):
 
 # ---------- 1. pipeline ----------
 def pipeline():
-    fig, ax = canvas(14, 3.7, (0, 150), (0, 34))
-    ax.text(33, 32, "coppafisher_experiments  (separate repo, imports coppafisher)",
-            ha="center", fontsize=9, weight="bold", color="#9a6510")
-    ax.text(112, 32, "spot_caller  (agnostic, no coppafisher)",
-            ha="center", fontsize=9, weight="bold", color="#2c5a86")
-    ax.plot([66, 66], [3, 28], ls="--", color="#9aa5ad", lw=1.3, zorder=0)
-    y = 16
-    box(ax, 13, y, 20, 11, "coppafisher\nnotebook", "#DfE6EC", fs=10)
-    box(ax, 42, y, 24, 11, "adapter +\nmake_bundle.py", ADAPTER, fs=10)
-    box(ax, 66, y, 16, 13, "input\nbundle\n(.npy)", OUT, fs=9.5)
-    # spot_caller container
-    ax.add_patch(FancyBboxPatch((80, 5), 52, 22, boxstyle="round,pad=0.02,rounding_size=0.3",
-                 lw=1.4, edgecolor=CORE, facecolor=CORE_BG, zorder=0))
-    box(ax, 91, y, 15, 9, "train\n(label-free)", CORE, fs=9.5)
-    box(ax, 108, y, 13, 9, "trained\nmodel", "#B9D4EC", fs=9.5)
-    box(ax, 123, y, 13, 9, "call every\nspot", CORE, fs=9.5)
-    box(ax, 143, y, 13, 11, "spots\nCSV", OUT, fs=10)
-    arrow(ax, (23, y), (30, y))
-    arrow(ax, (54, y), (58, y), "writes", toff=(0, 3.0))
-    arrow(ax, (74, y), (83.5, y), "reads", toff=(0, 3.0))
-    arrow(ax, (98.5, y), (101.5, y))
-    arrow(ax, (114.5, y), (116.5, y))
-    arrow(ax, (129.5, y), (136.5, y))
+    fig, ax = canvas(13, 3.0, (0, 128), (0, 28))
+    y = 14
+    box(ax, 13, y, 20, 12, "inputs\n(arrays:\ncolours +\ndictionary)", OUT, fs=9)
+    box(ax, 42, y, 16, 9, "train\n(label-free)", CORE, fs=10)
+    box(ax, 63, y, 14, 9, "trained\nmodel", "#B9D4EC", fs=10)
+    box(ax, 84, y, 15, 9, "call every\nspot", CORE, fs=10)
+    box(ax, 113, y, 18, 12, "spots\nDataFrame\n(Gene, y, x, z,\nscore, intensity)", OUT, fs=8.5)
+    arrow(ax, (23, y), (34, y))
+    arrow(ax, (50, y), (56, y))
+    arrow(ax, (70, y), (76.5, y))
+    arrow(ax, (91.5, y), (104, y))
+    ax.text(63, 23, "sc.fit(colours, dictionary, gene_names, positions, intensity)",
+            ha="center", fontsize=8.5, style="italic", color="#3a4a5a")
     save(fig, "pipeline.png")
 
 
@@ -112,30 +102,23 @@ def prediction():
 
 # ---------- 4. architecture ----------
 def architecture():
-    fig, ax = canvas(10, 6.6, (0, 100), (0, 78))
-    # coppafisher_experiments: separate repo, dashed box
-    ax.add_patch(FancyBboxPatch((5, 56), 90, 18, boxstyle="round,pad=0.02,rounding_size=0.3",
-                 lw=1.5, edgecolor="#C79A3A", facecolor="#FBF1DF", ls="--", zorder=0))
-    ax.text(50, 71, "coppafisher_experiments   (separate repo · own git · imports coppafisher)",
-            ha="center", fontsize=9, weight="bold", color="#9a6510")
-    for cx, t in [(22, "coppafisher_\nnotebook.py"), (50, "make_bundle.py"),
-                  (78, "reproduce_vmf.py")]:
-        box(ax, cx, 62, 24, 8, t, ADAPTER, fs=9)
-    # the bundle: the only handoff
-    box(ax, 50, 46, 34, 8, "input bundle   (.npy files)", OUT, fs=9.5)
-    arrow(ax, (50, 58), (50, 50.2), "writes", toff=(6.5, 0))
-    # spot_caller: agnostic core
-    ax.add_patch(FancyBboxPatch((5, 5), 90, 32, boxstyle="round,pad=0.02,rounding_size=0.3",
+    fig, ax = canvas(10, 5.4, (0, 100), (0, 62))
+    # inputs in
+    box(ax, 50, 55, 60, 8, "inputs:  colours · dictionary · gene_names · positions · intensity",
+        OUT, fs=8.5)
+    arrow(ax, (50, 51), (50, 45.5), "", toff=(0, 0))
+    # spot_caller package
+    ax.add_patch(FancyBboxPatch((5, 12), 90, 32, boxstyle="round,pad=0.02,rounding_size=0.3",
                  lw=1.6, edgecolor=CORE, facecolor=CORE_BG, zorder=0))
-    ax.text(50, 34, "spot_caller   (agnostic · no coppafisher)",
-            ha="center", fontsize=10, weight="bold", color="#2c5a86")
-    box(ax, 20, 26, 24, 8, "bundle.py\n(reads bundle)", "#B9D4EC", fs=9)
-    box(ax, 76, 26, 26, 8, "viz.py\n(live Plotly, optional)", EXTRA, fs=9)
-    ax.text(50, 19.5, "spot_caller/  package", ha="center", fontsize=8.5,
-            weight="bold", color="#2c5a86")
-    for cx, t in [(17, "model.py"), (35, "train.py"), (53, "infer.py"), (71, "export.py")]:
-        box(ax, cx, 13, 16, 7, t, CORE, fs=9.5)
-    arrow(ax, (46, 43), (24, 30.2), "reads", rad=0.12, toff=(-2, 1.5))
+    ax.text(50, 41, "spot_caller", ha="center", fontsize=11, weight="bold", color="#2c5a86")
+    box(ax, 30, 33, 34, 7, "api.py:  fit / train / call", "#B9D4EC", fs=9.5)
+    box(ax, 74, 33, 30, 7, "viz.py  (optional)", EXTRA, fs=9)
+    for cx, t in [(16, "model.py"), (33, "train.py"), (50, "infer.py"),
+                  (67, "export.py"), (84, "io_utils.py")]:
+        box(ax, cx, 21, 15, 7, t, CORE, fs=8.5)
+    # spots out
+    box(ax, 50, 5, 52, 7, "spots DataFrame:  Gene, y, x, z, score, intensity", OUT, fs=8.5)
+    arrow(ax, (50, 11.5), (50, 8.5), "", toff=(0, 0))
     save(fig, "architecture.png")
 
 

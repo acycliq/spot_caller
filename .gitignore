@@ -18,5 +18,5 @@ spot_caller_out/
 *.csv
 *.html
 
-# but keep the rendered README diagrams
-!docs/*.png
+# but keep the rendered docs diagrams
+!website/docs/*.png

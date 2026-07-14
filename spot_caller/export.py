@@ -8,8 +8,9 @@ import numpy as np
 import pandas as pd
 
 
-def write_pciseq_csv(path, gene_names, gene_idx, positions, intensity, score=1.0):
-    """
+def spots_dataframe(gene_names, gene_idx, positions, intensity, score=1.0):
+    """Build the pciSeq-style spots table: Gene, y, x, z_stack, score, intensity.
+
     gene_names : (G,) array of gene labels
     gene_idx   : (N,) int call per spot (index into gene_names)
     positions  : (N, 3) y, x, z
@@ -17,7 +18,7 @@ def write_pciseq_csv(path, gene_names, gene_idx, positions, intensity, score=1.0
     score      : constant written for every spot (default 1.0)
     """
     positions = np.asarray(positions)
-    df = pd.DataFrame({
+    return pd.DataFrame({
         "Gene": np.asarray(gene_names)[np.asarray(gene_idx)],
         "y": positions[:, 0],
         "x": positions[:, 1],
@@ -25,5 +26,10 @@ def write_pciseq_csv(path, gene_names, gene_idx, positions, intensity, score=1.0
         "score": score,
         "intensity": np.asarray(intensity),
     })
+
+
+def write_pciseq_csv(path, gene_names, gene_idx, positions, intensity, score=1.0):
+    """Same as spots_dataframe, but also writes the table to `path`. Returns the DataFrame."""
+    df = spots_dataframe(gene_names, gene_idx, positions, intensity, score=score)
     df.to_csv(path, index=False)
     return df
