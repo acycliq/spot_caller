@@ -18,12 +18,12 @@ def main(inputs_path):
     d = sc.load_inputs(inputs_path)
     print("inputs:", d["meta"])
 
-    spots = sc.fit(d["colours"], d["dictionary"], d["gene_names"],
-                   d["positions"], d["intensity"])
+    res = sc.fit(d["colours"], d["dictionary"], d["gene_names"],
+                 d["positions"], d["intensity"])
 
     out = os.path.join(sc.get_out_dir("default"), "mlp_input_spots.csv")
-    spots.to_csv(out, index=False)
-    print(f"wrote {out}   {len(spots)} spots   {spots.Gene.nunique()} genes")
+    res.to_csv(out, index=False)
+    print(f"wrote {out}   {len(res)} spots   {res.spots.Gene.nunique()} genes")
 
 
 if __name__ == "__main__":

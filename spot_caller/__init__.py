@@ -21,9 +21,10 @@ from .validate import validate_inputs
 from .model import GeneNet, selfsup_loss, reconstruct
 from .infer import call_spots
 from .export import spots_dataframe
+from .result import Result
 from .api import train, call, fit
 
-__all__ = ["fit", "train", "call",
+__all__ = ["fit", "train", "call", "Result",
            "load_inputs", "get_out_dir", "DEFAULT_OPTS", "validate_inputs",
            "setup_logging", "get_logger",
            "call_spots", "spots_dataframe",

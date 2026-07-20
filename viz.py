@@ -73,7 +73,7 @@ class TrainingDashboard:
         self.epochs = epochs        # total epochs, so we always refresh on the last one
         self.live = live and _HAS_IPY
         self.hist = {"epoch": [], "train": [], "held": []}
-        self.rep_id = None          # representative spot for the reconstruction/explainer
+        self._rng = np.random.default_rng(0)   # picks a fresh example spot each refresh
         self.fig = None
 
     # called by train() each epoch
@@ -93,18 +93,25 @@ class TrainingDashboard:
         probs = _predict(model, self.colours, self.device).cpu().numpy()
         gene_idx = probs.argmax(1)
         pmax = probs.max(1)
-        if self.rep_id is None:
-            self.rep_id = int(pmax.argmax())            # a confident spot; fixed thereafter
+
+        # Pick a fresh example each refresh: a random called gene, shown via its most
+        # confident spot. The reconstruction panel then cycles through different genes as
+        # training progresses instead of staring at one fixed spot.
+        called = np.unique(gene_idx)
+        g = int(self._rng.choice(called))
+        cand = np.where(gene_idx == g)[0]
+        rep_id = int(cand[pmax[cand].argmax()])
+        gene = self.gene_names[g]
 
         obs, rec, _ = _reconstruct_spots(model, self.colours, self.dictionary,
-                                         [self.rep_id], self.device)
+                                         [rep_id], self.device)
         obs, rec = obs[0], rec[0]
 
         counts = np.bincount(gene_idx, minlength=self.G)
         used = int((counts > 0).sum())
         order = np.argsort(counts)[::-1]
 
-        top = probs[self.rep_id].argsort()[::-1][:10]
+        top = probs[rep_id].argsort()[::-1][:10]
         vmax = float(max(obs.max(), rec.max(), 1e-6))
 
         fig = make_subplots(
@@ -113,9 +120,9 @@ class TrainingDashboard:
                 "reconstruction loss (held rounds)",
                 "pmax confidence",
                 f"gene usage: {used}/{self.G} genes called",
-                f"observed colour  (spot #{self.rep_id})",
+                f"observed colour  (gene {gene}, spot #{rep_id})",
                 "rebuilt colour  (b × called barcode)",
-                f"top-10 gene probs  (spot #{self.rep_id})",
+                f"top-10 gene probs  (gene {gene})",
             ),
         )
         # 1) loss curve
@@ -134,7 +141,7 @@ class TrainingDashboard:
         # 5) rebuilt heatmap
         fig.add_trace(go.Heatmap(z=rec, coloraxis="coloraxis", showscale=False), row=2, col=2)
         # 6) top-k gene bar
-        fig.add_trace(go.Bar(x=self.gene_names[top], y=probs[self.rep_id][top],
+        fig.add_trace(go.Bar(x=self.gene_names[top], y=probs[rep_id][top],
                              showlegend=False), row=2, col=3)
 
         fig.update_layout(height=620, width=1150, coloraxis=dict(colorscale="Viridis",
@@ -158,6 +165,33 @@ class TrainingDashboard:
 # --------------------------------------------------------------------------- #
 # standalone single-spot explainer (README §6, the 'why did it call that' plot)
 # --------------------------------------------------------------------------- #
+def show_colours(grid, title="colours"):
+    """Render a single (R, C) rounds x channels intensity grid as a heatmap."""
+    grid = np.asarray(grid)
+    fig = go.Figure(go.Heatmap(z=grid, colorscale="Viridis"))
+    fig.update_layout(title=title, height=320, width=460,
+                      xaxis_title="channel", yaxis_title="round", margin=dict(t=50, b=30))
+    return fig
+
+
+def show_spot(res, spot_id):
+    """A spot's observed colours next to the clean template of its called gene (independent
+    colour scales, so you compare the pattern not the brightness). Takes a Result."""
+    obs = np.asarray(res.observed(spot_id))
+    gene = res.gene(spot_id)
+    tmpl = np.asarray(res.template(gene))
+    conf = res.confidence(spot_id)
+    fig = make_subplots(rows=1, cols=2,
+                        subplot_titles=(f"observed  #{spot_id}",
+                                        f"template  ({gene}, p={conf:.2f})"))
+    fig.add_trace(go.Heatmap(z=obs, colorscale="Viridis", showscale=False), row=1, col=1)
+    fig.add_trace(go.Heatmap(z=tmpl, colorscale="Viridis", showscale=False), row=1, col=2)
+    fig.update_layout(height=320, width=780, margin=dict(t=50, b=30))
+    fig.update_yaxes(title_text="round", col=1)
+    fig.update_xaxes(title_text="channel")
+    return fig
+
+
 def explain_spots_figure(model, colours, dictionary, gene_names, spot_ids, device="cuda"):
     """One row per spot: observed colour, rebuilt colour, and the top-10 gene probabilities.
     Use a fixed curated handful (e.g. one confident, one ambiguous, one rare gene)."""

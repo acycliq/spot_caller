@@ -7,16 +7,18 @@
     # gene_names: (G,) str
     # positions:  (N, 3) float, spot locations y, x, z
     # intensity:  (N,) float
-    spots = sc.fit(colours, dictionary, gene_names, positions, intensity)
-    spots.to_csv("mlp_input_spots.csv", index=False)
+    res = sc.fit(colours, dictionary, gene_names, positions, intensity)
+    res.to_csv("mlp_input_spots.csv", index=False)   # res.spots is the DataFrame
 
+fit returns a Result (see result.Result): the model, the inputs, the spots table, and per-spot
+lookups (res.observed / res.gene / res.confidence / res.probs / res.top / res.template).
 Override any default setting with opts (see config.DEFAULT_OPTS):
 
-    spots = sc.fit(colours, dictionary, gene_names, positions, intensity, opts={"epochs": 50})
+    res = sc.fit(colours, dictionary, gene_names, positions, intensity, opts={"epochs": 50})
 
-fit is train + call. The two steps are also available:  sc.train(...) -> model, then
-sc.call(model, ...) -> spots table. The model and training are pure arrays; this layer wires
-them to the inputs and merges opts over the defaults.
+fit is train + call in one step. The two lower-level steps are also available:  sc.train(...) ->
+model, then sc.call(model, ...) -> spots DataFrame. This layer wires the pure arrays to the
+inputs and merges opts over the defaults.
 """
 import numpy as np
 import torch
@@ -25,6 +27,7 @@ from .config import DEFAULT_OPTS
 from .train import train as _train_arrays
 from .infer import call_spots
 from .export import spots_dataframe
+from .result import Result
 from .validate import validate_inputs
 
 
@@ -60,9 +63,13 @@ def call(model, colours, gene_names, positions, intensity, opts=None):
 
 def fit(colours, dictionary, gene_names, positions, intensity, opts=None,
         *, on_epoch=None, train_idx=None, eval_idx=None):
-    """Train then call in one step. Returns the spots DataFrame."""
+    """Train then call in one step. Returns a Result (see result.Result): a self-contained handle
+    holding the model, the inputs, the spots table (res.spots), and per-spot lookups
+    (res.observed / res.gene / res.confidence / res.probs / res.top / res.template)."""
     validate_inputs(colours, dictionary, gene_names, positions, intensity)
     cfg = _resolve(opts)
     model = train(colours, dictionary, opts=cfg,
                   on_epoch=on_epoch, train_idx=train_idx, eval_idx=eval_idx)
-    return call(model, colours, gene_names, positions, intensity, opts=cfg)
+    gene_idx, pmax = call_spots(model, np.asarray(colours), device=cfg["device"])
+    return Result(model, colours, dictionary, gene_names, positions, intensity,
+                  gene_idx, pmax, device=cfg["device"], score=cfg["score"])

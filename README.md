@@ -25,15 +25,26 @@ import spot_caller as sc
 # gene_names: (G,) str
 # positions:  (N, 3) float, spot locations y, x, z
 # intensity:  (N,) float
-spots = sc.fit(colours, dictionary, gene_names, positions, intensity)
-spots.to_csv("mlp_input_spots.csv", index=False)
+res = sc.fit(colours, dictionary, gene_names, positions, intensity)
+res.to_csv("mlp_input_spots.csv", index=False)
 ```
 
-`spots` is a DataFrame: `Gene, y, x, z_stack, score, intensity`. Override any default setting
-with `opts`:
+`sc.fit` returns a `Result`: a self-contained handle with the spots table and per-spot lookups.
 
 ```python
-spots = sc.fit(colours, dictionary, gene_names, positions, intensity, opts={"epochs": 50})
+res.spots              # DataFrame: Gene, y, x, z_stack, score, intensity
+res.gene(423416)       # 'Kcnj10'   -- the called gene for a spot
+res.confidence(423416) # 0.98       -- its probability (the top one)
+res.probs(423416)      # (G,) probability over every gene
+res.top(423416, k=5)   # [('Kcnj10', 0.98), ('Gja1', 0.01), ...]
+res.observed(423416)   # (R, C) measured colours   -- it already knows colours
+res.template('Kcnj10') # (R, C) clean bled-code template
+```
+
+Override any default setting with `opts`:
+
+```python
+res = sc.fit(colours, dictionary, gene_names, positions, intensity, opts={"epochs": 50})
 ```
 
 `sc.fit` is train and call in one step. The two steps are also available on their own:
