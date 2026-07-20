@@ -15,6 +15,24 @@ known dictionary and its signature repeats across a maskable axis.
 Full docs, including a walkthrough of how the caller works, are at
 **[acycliq.github.io/spot_caller](https://acycliq.github.io/spot_caller/)**.
 
+## Install
+
+With conda (creates the `spot_caller` env, Python 3.11, and installs everything):
+
+```bash
+conda env create -f environment.yml
+conda activate spot_caller
+```
+
+Or with plain pip into an existing environment:
+
+```bash
+pip install -r requirements.txt      # installs the package (-e .) plus jupyterlab
+```
+
+`torch` auto-detects the GPU at run time; on Linux the default wheel is CUDA-enabled, and
+spot_caller falls back to CPU when no GPU is present.
+
 ## Quick start
 
 ```python
