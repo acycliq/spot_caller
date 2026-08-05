@@ -3,7 +3,7 @@ self-contained handle. Pure (numpy/torch, no plotting) -- plotting lives in viz 
 
     res = sc.fit(colours, dictionary, gene_names, positions, intensity)
 
-    res.spots               # the DataFrame (Gene, y, x, z_stack, score, intensity)
+    res.spots               # the DataFrame (Gene, y, x, z_stack, score, intensity, gene_array, gene_probs)
     res.to_csv("out.csv")   # shortcut for res.spots.to_csv(...)
 
     res.observed(i)         # (R, C) measured colours of spot i   -- it already knows colours
@@ -26,7 +26,7 @@ class Result:
     """Self-contained output of a fit: model + inputs + calls, with per-spot lookups."""
 
     def __init__(self, model, colours, dictionary, gene_names, positions, intensity,
-                 gene_idx, pmax, *, device="cpu", score=1.0):
+                 gene_idx, pmax, *, device="cpu", score=1.0, gene_array=None, gene_probs=None):
         self.model = model
         self.colours = np.asarray(colours)
         self.dictionary = np.asarray(dictionary)
@@ -37,7 +37,8 @@ class Result:
         self.pmax = np.asarray(pmax)
         self.device = device
         self.score = score
-        self.spots = spots_dataframe(gene_names, gene_idx, positions, intensity, score=score)
+        self.spots = spots_dataframe(gene_names, gene_idx, positions, intensity, score=score,
+                                     gene_array=gene_array, gene_probs=gene_probs)
 
     # --- per-spot inspection ------------------------------------------------- #
     def observed(self, spot_id):

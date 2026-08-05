@@ -57,8 +57,9 @@ def call(model, colours, gene_names, positions, intensity, opts=None):
     if len(gene_names) != model.G:
         raise ValueError(f"gene_names has {len(gene_names)} entries but the model has "
                          f"{model.G} genes")
-    gene_idx, _ = call_spots(model, np.asarray(colours), device=cfg["device"])
-    return spots_dataframe(gene_names, gene_idx, positions, intensity, score=cfg["score"])
+    gene_idx, pmax, gene_array, gene_probs = call_spots(model, np.asarray(colours), device=cfg["device"])
+    return spots_dataframe(gene_names, gene_idx, positions, intensity, score=pmax,
+                           gene_array=gene_array, gene_probs=gene_probs)
 
 
 def fit(colours, dictionary, gene_names, positions, intensity, opts=None,
@@ -70,6 +71,7 @@ def fit(colours, dictionary, gene_names, positions, intensity, opts=None,
     cfg = _resolve(opts)
     model = train(colours, dictionary, opts=cfg,
                   on_epoch=on_epoch, train_idx=train_idx, eval_idx=eval_idx)
-    gene_idx, pmax = call_spots(model, np.asarray(colours), device=cfg["device"])
+    gene_idx, pmax, gene_array, gene_probs = call_spots(model, np.asarray(colours), device=cfg["device"])
     return Result(model, colours, dictionary, gene_names, positions, intensity,
-                  gene_idx, pmax, device=cfg["device"], score=cfg["score"])
+                  gene_idx, pmax, device=cfg["device"], score=pmax,
+                  gene_array=gene_array, gene_probs=gene_probs)
