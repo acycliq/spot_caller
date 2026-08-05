@@ -21,8 +21,7 @@ def main(inputs_path):
     res = sc.fit(d["colours"], d["dictionary"], d["gene_names"],
                  d["positions"], d["intensity"])
 
-    out = os.path.join(sc.get_out_dir("default"), "mlp_input_spots.tsv")
-    res.to_csv(out, sep="\t", index=False)   # tab-separated, to match pciSeq's tsv files
+    out = res.save(sc.get_out_dir("default"))   # data/tsv/spots.tsv + data/viewer_data/arrow_spots/
     print(f"wrote {out}   {len(res)} spots   {res.spots.Gene.nunique()} genes")
 
 

@@ -14,6 +14,7 @@ install_deps = [
     "numpy",
     "torch",
     "pandas",
+    "pyarrow",     # arrow/feather shards for the pciSeq viewer (res.save)
     "plotly",      # viz / training dashboard
     "colorlog",    # optional coloured logs (used if present)
 ]

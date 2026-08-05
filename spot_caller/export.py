@@ -6,8 +6,12 @@ passes per spot (fit/call pass the top-gene probability). `gene_array`/`gene_pro
 the genes with probability above 0.001 and their probabilities (sorted high->low) -- the same shape
 pciSeq uses for its cell->class probs. The result is a plain DataFrame; write it with `df.to_csv(...)`.
 """
+import json
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
+import pyarrow as pa
 
 
 def spots_dataframe(gene_names, gene_idx, positions, intensity, score=1.0,
@@ -38,3 +42,45 @@ def spots_dataframe(gene_names, gene_idx, positions, intensity, score=1.0,
         df["gene_array"] = [gn[a].tolist() for a in gene_array]
         df["gene_probs"] = [((v * 1000).astype(np.int32) / 1000).tolist() for v in gene_probs]
     return df
+
+
+def spots_to_arrow(x, y, z, plane_id, spot_id, gene_id, gene_array, gene_probs,
+                   score, intensity, gene_names, out_dir, chunk_size=200_000):
+    """Write the spots as sharded feather + manifest.json + gene_dict.json.
+
+    Mirrors pciSeq's geneData_to_arrow: one 200k-row `spots_shard_NNN.feather` per chunk
+    (uncompressed), a manifest listing the shards, and a gene_dict mapping gene_id -> name.
+    The per-spot distribution is stored as integer gene ids (gene_array) + probs (gene_probs),
+    the same shape pciSeq uses for its spot->cell probs. `out_dir` is the run's data dir; the
+    'viewer_data/arrow_spots' subpath is appended here (as pciSeq does).
+    """
+    out_dir = Path(out_dir) / "viewer_data" / "arrow_spots"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    n = len(x)
+    shards = []
+    for shard_index, start in enumerate(range(0, n, chunk_size)):
+        end = min(start + chunk_size, n)
+        table = pa.table({
+            "x": pa.array(np.asarray(x[start:end], dtype=np.float32)),
+            "y": pa.array(np.asarray(y[start:end], dtype=np.float32)),
+            "z": pa.array(np.asarray(z[start:end], dtype=np.float32)),
+            "plane_id": pa.array(np.asarray(plane_id[start:end], dtype=np.uint16)),
+            "spot_id": pa.array(np.asarray(spot_id[start:end], dtype=np.uint32)),
+            "gene_id": pa.array(np.asarray(gene_id[start:end], dtype=np.uint32)),
+            "gene_array": pa.array(list(gene_array[start:end]), type=pa.list_(pa.int32())),
+            "gene_probs": pa.array(list(gene_probs[start:end]), type=pa.list_(pa.float32())),
+            "score": pa.array(np.asarray(score[start:end], dtype=np.float32)),
+            "intensity": pa.array(np.asarray(intensity[start:end], dtype=np.float32)),
+        })
+        shard_name = f"spots_shard_{shard_index:03d}.feather"
+        # Arrow IPC "file" format == Feather V2 (same bytes as feather.write_feather, no deprecation)
+        with pa.ipc.new_file((out_dir / shard_name).as_posix(), table.schema) as writer:
+            writer.write_table(table)
+        shards.append({"url": shard_name, "rows": int(end - start)})
+
+    manifest = {"format": "arrow-feather", "total_rows": int(n), "shards": shards}
+    (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2))
+    gene_dict = {int(i): str(name) for i, name in enumerate(gene_names)}
+    (out_dir / "gene_dict.json").write_text(json.dumps(gene_dict, indent=2))
+    return out_dir

@@ -16,10 +16,12 @@ self-contained handle. Pure (numpy/torch, no plotting) -- plotting lives in viz 
 The object holds references to the input arrays (no copies), so it is cheap to keep around.
 It can also be built directly from the pieces (e.g. after sc.train + sc.call_spots).
 """
+from pathlib import Path
+
 import numpy as np
 import torch
 
-from .export import spots_dataframe
+from .export import spots_dataframe, spots_to_arrow
 
 
 class Result:
@@ -37,6 +39,9 @@ class Result:
         self.pmax = np.asarray(pmax)
         self.device = device
         self.score = score
+        # per-spot gene distribution as raw ids/probs (kept for the arrow export)
+        self._gene_array_idx = gene_array
+        self._gene_probs = gene_probs
         self.spots = spots_dataframe(gene_names, gene_idx, positions, intensity, score=score,
                                      gene_array=gene_array, gene_probs=gene_probs)
 
@@ -81,6 +86,42 @@ class Result:
     def to_csv(self, path, **kw):
         """Write the spots table to CSV (shortcut for res.spots.to_csv)."""
         return self.spots.to_csv(path, **kw)
+
+    def save(self, out_dir, voxel_size=(0.28, 0.28, 0.70)):
+        """Write the pciSeq-style output layout under `out_dir` so the pciSeq viewer can load it:
+
+            <out_dir>/data/tsv/spots.tsv                readable table
+            <out_dir>/data/viewer_data/arrow_spots/     feather shards + manifest.json + gene_dict.json
+
+        Coordinates follow pciSeq exactly: x,y scaled by the (isotropic) xy voxel ratio, z scaled by
+        voxel_z/voxel_x, and plane_id = int(z_stack). Returns the data dir.
+        """
+        if self._gene_array_idx is None:
+            raise ValueError("Result has no gene distribution to save; build it via sc.fit / call_spots.")
+        data_dir = Path(out_dir) / "data"
+
+        # 1. the readable, tab-separated spots table
+        tsv_dir = data_dir / "tsv"
+        tsv_dir.mkdir(parents=True, exist_ok=True)
+        self.spots.to_csv(tsv_dir / "spots.tsv", sep="\t", index=False)
+
+        # 2. the arrow shards the viewer reads. positions are (y, x, z_stack).
+        pos = self.positions
+        vx, vy, vz = voxel_size
+        y = (pos[:, 0] * (vy / vx)).astype(np.float32)
+        x = (pos[:, 1] * (vx / vx)).astype(np.float32)
+        z_stack = pos[:, 2]
+        z = (z_stack * (vz / vx)).astype(np.float32)
+        plane_id = z_stack.astype(np.int32)                 # int(z_stack), as pciSeq does
+        spot_id = np.arange(len(x), dtype=np.uint32)
+        spots_to_arrow(
+            x, y, z, plane_id, spot_id,
+            self.gene_idx.astype(np.uint32),
+            self._gene_array_idx, self._gene_probs,
+            self.pmax.astype(np.float32), self.intensity.astype(np.float32),
+            self.gene_names, data_dir,
+        )
+        return data_dir
 
     def __len__(self):
         return len(self.gene_idx)
