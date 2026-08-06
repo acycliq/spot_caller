@@ -84,3 +84,36 @@ def spots_to_arrow(x, y, z, plane_id, spot_id, gene_id, gene_array, gene_probs,
     gene_dict = {int(i): str(name) for i, name in enumerate(gene_names)}
     (out_dir / "gene_dict.json").write_text(json.dumps(gene_dict, indent=2))
     return out_dir
+
+
+def export_colours(colours, dictionary, data_dir):
+    """Write raw per-spot colours + gene bled codes for the viewer's colour tab.
+
+    `data_dir` is the run's `data` dir; the `viewer_data` subpath is appended here (as the
+    arrow export does). Three files:
+        viewer_data/arrow_spots/bled_codes.bin    (G*R*C float32, row-major, gene-id order)
+        viewer_data/arrow_spots/colours_meta.json {R, C, G, n_spots}
+        viewer_data/spot_colours.bin              (N*R*C float32, row-major by spot_id)
+
+    Bled codes are tiny and fetched whole by the viewer; the per-spot colours are large
+    (N*R*C float32) and read on demand -- 63 floats at offset spot_id*R*C -- by Electron.
+    spot_colours row i is spot_id i (arrow spot_id is arange, same order as `colours`).
+    """
+    colours = np.ascontiguousarray(colours, dtype=np.float32)
+    dictionary = np.ascontiguousarray(dictionary, dtype=np.float32)
+    if colours.ndim != 3 or dictionary.ndim != 3:
+        raise ValueError(f"expected colours (N,R,C) and dictionary (G,R,C); "
+                         f"got {colours.shape} and {dictionary.shape}")
+    N, R, C = colours.shape
+    G, dR, dC = dictionary.shape
+    if (dR, dC) != (R, C):
+        raise ValueError(f"bled codes round/channel {(dR, dC)} != colours {(R, C)}")
+
+    vd = Path(data_dir) / "viewer_data"
+    aspots = vd / "arrow_spots"
+    aspots.mkdir(parents=True, exist_ok=True)
+    dictionary.tofile(aspots / "bled_codes.bin")
+    (aspots / "colours_meta.json").write_text(
+        json.dumps({"R": int(R), "C": int(C), "G": int(G), "n_spots": int(N)}, indent=2))
+    colours.tofile(vd / "spot_colours.bin")
+    return vd

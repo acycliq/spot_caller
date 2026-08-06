@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from .export import spots_dataframe, spots_to_arrow
+from .export import spots_dataframe, spots_to_arrow, export_colours
 
 
 class Result:
@@ -121,6 +121,9 @@ class Result:
             np.asarray(self.score, dtype=np.float32), self.intensity.astype(np.float32),
             self.gene_names, data_dir,
         )
+
+        # 3. raw per-spot colours + gene bled codes for the viewer's colour tab
+        export_colours(self.colours, self.dictionary, data_dir)
         return data_dir
 
     def __len__(self):
