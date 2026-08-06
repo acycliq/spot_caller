@@ -91,13 +91,13 @@ def export_colours(colours, dictionary, data_dir):
 
     `data_dir` is the run's `data` dir; the `viewer_data` subpath is appended here (as the
     arrow export does). Three files:
-        viewer_data/arrow_spots/bled_codes.bin    (G*R*C float32, row-major, gene-id order)
-        viewer_data/arrow_spots/colours_meta.json {R, C, G, n_spots}
-        viewer_data/spot_colours.bin              (N*R*C float32, row-major by spot_id)
+        viewer_data/arrow_spots/bled_codes.bin      (G*R*C float32, row-major, gene-id order)
+        viewer_data/arrow_spots/colours_meta.json   {R, C, G, n_spots}
+        viewer_data/diagnostics/diagnostics.bin     (N*R*C float32, row-major by spot_id)
 
     Bled codes are tiny and fetched whole by the viewer; the per-spot colours are large
     (N*R*C float32) and read on demand -- 63 floats at offset spot_id*R*C -- by Electron.
-    spot_colours row i is spot_id i (arrow spot_id is arange, same order as `colours`).
+    diagnostics.bin row i is spot_id i (arrow spot_id is arange, same order as `colours`).
     """
     colours = np.ascontiguousarray(colours, dtype=np.float32)
     dictionary = np.ascontiguousarray(dictionary, dtype=np.float32)
@@ -115,5 +115,7 @@ def export_colours(colours, dictionary, data_dir):
     dictionary.tofile(aspots / "bled_codes.bin")
     (aspots / "colours_meta.json").write_text(
         json.dumps({"R": int(R), "C": int(C), "G": int(G), "n_spots": int(N)}, indent=2))
-    colours.tofile(vd / "spot_colours.bin")
+    diag = vd / "diagnostics"
+    diag.mkdir(parents=True, exist_ok=True)
+    colours.tofile(diag / "diagnostics.bin")
     return vd
