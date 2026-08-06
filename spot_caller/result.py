@@ -3,7 +3,7 @@ self-contained handle. Pure (numpy/torch, no plotting) -- plotting lives in viz 
 
     res = sc.fit(colours, dictionary, gene_names, positions, intensity)
 
-    res.spots               # the DataFrame (Gene, y, x, z_stack, score, intensity, gene_array, gene_probs)
+    res.spots               # the DataFrame (Gene, y, x, z_stack, omp_score, omp_intensity, gene_array, gene_probs)
     res.to_csv("out.csv")   # shortcut for res.spots.to_csv(...)
 
     res.observed(i)         # (R, C) measured colours of spot i   -- it already knows colours
@@ -118,7 +118,7 @@ class Result:
             x, y, z, plane_id, spot_id,
             self.gene_idx.astype(np.uint32),
             self._gene_array_idx, self._gene_probs,
-            self.pmax.astype(np.float32), self.intensity.astype(np.float32),
+            np.asarray(self.score, dtype=np.float32), self.intensity.astype(np.float32),
             self.gene_names, data_dir,
         )
         return data_dir

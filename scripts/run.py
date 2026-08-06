@@ -19,7 +19,7 @@ def main(inputs_path):
     print("inputs:", d["meta"])
 
     res = sc.fit(d["colours"], d["dictionary"], d["gene_names"],
-                 d["positions"], d["intensity"])
+                 d["positions"], d["intensity"], omp_score=d.get("omp_score"))
 
     out = res.save(sc.get_out_dir("default"))   # data/tsv/spots.tsv + data/viewer_data/arrow_spots/
     print(f"wrote {out}   {len(res)} spots   {res.spots.Gene.nunique()} genes")

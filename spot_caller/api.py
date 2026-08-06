@@ -31,6 +31,15 @@ from .result import Result
 from .validate import validate_inputs
 
 
+def _score_column(omp_score):
+    """The exported spot score is the original OMP score -- required, NO fallback. A missing
+    omp_score (no omp_score.npy in the inputs) is an error, never silently substituted."""
+    if omp_score is None:
+        raise ValueError("omp_score is missing -- regenerate the inputs with make_inputs so that "
+                         "omp_score.npy exists. No fallback is used.")
+    return np.asarray(omp_score)
+
+
 def _resolve(opts):
     cfg = dict(DEFAULT_OPTS)
     if opts:
@@ -50,28 +59,30 @@ def train(colours, dictionary, opts=None, *, on_epoch=None, train_idx=None, eval
                          on_epoch=on_epoch, train_idx=train_idx, eval_idx=eval_idx)
 
 
-def call(model, colours, gene_names, positions, intensity, opts=None):
+def call(model, colours, gene_names, positions, intensity, opts=None, *, omp_score=None):
     """Call every spot with a trained model. Returns the spots DataFrame
-    (Gene, y, x, z_stack, score, intensity)."""
+    (Gene, y, x, z_stack, omp_score, omp_intensity, gene_array, gene_probs)."""
     cfg = _resolve(opts)
     if len(gene_names) != model.G:
         raise ValueError(f"gene_names has {len(gene_names)} entries but the model has "
                          f"{model.G} genes")
     gene_idx, pmax, gene_array, gene_probs = call_spots(model, np.asarray(colours), device=cfg["device"])
-    return spots_dataframe(gene_names, gene_idx, positions, intensity, score=pmax,
+    return spots_dataframe(gene_names, gene_idx, positions, intensity,
+                           score=_score_column(omp_score),
                            gene_array=gene_array, gene_probs=gene_probs)
 
 
 def fit(colours, dictionary, gene_names, positions, intensity, opts=None,
-        *, on_epoch=None, train_idx=None, eval_idx=None):
+        *, omp_score=None, on_epoch=None, train_idx=None, eval_idx=None):
     """Train then call in one step. Returns a Result (see result.Result): a self-contained handle
     holding the model, the inputs, the spots table (res.spots), and per-spot lookups
     (res.observed / res.gene / res.confidence / res.probs / res.top / res.template)."""
     validate_inputs(colours, dictionary, gene_names, positions, intensity)
+    score = _score_column(omp_score)   # require omp_score up front, before the (long) training
     cfg = _resolve(opts)
     model = train(colours, dictionary, opts=cfg,
                   on_epoch=on_epoch, train_idx=train_idx, eval_idx=eval_idx)
     gene_idx, pmax, gene_array, gene_probs = call_spots(model, np.asarray(colours), device=cfg["device"])
     return Result(model, colours, dictionary, gene_names, positions, intensity,
-                  gene_idx, pmax, device=cfg["device"], score=pmax,
+                  gene_idx, pmax, device=cfg["device"], score=score,
                   gene_array=gene_array, gene_probs=gene_probs)

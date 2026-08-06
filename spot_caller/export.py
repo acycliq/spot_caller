@@ -33,8 +33,8 @@ def spots_dataframe(gene_names, gene_idx, positions, intensity, score=1.0,
         "y": positions[:, 0],
         "x": positions[:, 1],
         "z_stack": positions[:, 2],
-        "score": score,
-        "intensity": np.asarray(intensity),
+        "omp_score": score,                 # the original OMP score (carried through spot_caller)
+        "omp_intensity": np.asarray(intensity),
     })
     if gene_array is not None:
         # write gene names (not indices) and 3-decimal probabilities, one list per spot.
@@ -70,8 +70,8 @@ def spots_to_arrow(x, y, z, plane_id, spot_id, gene_id, gene_array, gene_probs,
             "gene_id": pa.array(np.asarray(gene_id[start:end], dtype=np.uint32)),
             "gene_array": pa.array(list(gene_array[start:end]), type=pa.list_(pa.int32())),
             "gene_probs": pa.array(list(gene_probs[start:end]), type=pa.list_(pa.float32())),
-            "score": pa.array(np.asarray(score[start:end], dtype=np.float32)),
-            "intensity": pa.array(np.asarray(intensity[start:end], dtype=np.float32)),
+            "omp_score": pa.array(np.asarray(score[start:end], dtype=np.float32)),
+            "omp_intensity": pa.array(np.asarray(intensity[start:end], dtype=np.float32)),
         })
         shard_name = f"spots_shard_{shard_index:03d}.feather"
         # Arrow IPC "file" format == Feather V2 (same bytes as feather.write_feather, no deprecation)

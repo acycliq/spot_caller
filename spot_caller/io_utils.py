@@ -40,6 +40,8 @@ def load_inputs(path, mmap=False):
     }
     ref = os.path.join(path, "ref_gene.npy")
     d["ref_gene"] = np.load(ref) if os.path.exists(ref) else None
+    omp = os.path.join(path, "omp_score.npy")
+    d["omp_score"] = np.load(omp) if os.path.exists(omp) else None
     with open(os.path.join(path, "inputs.json")) as f:
         d["meta"] = json.load(f)
     return d
