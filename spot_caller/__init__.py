@@ -18,14 +18,14 @@ from .config import DEFAULT_OPTS
 from .logger import setup_logging, get_logger
 from .io_utils import load_inputs, get_out_dir
 from .validate import validate_inputs
-from .model import GeneNet, selfsup_loss, reconstruct
+from .model import GeneNet, GaussianGeneClassifier, selfsup_loss, reconstruct
 from .infer import call_spots
 from .export import spots_dataframe
 from .result import Result
-from .api import train, call, fit
+from .api import train, call, fit, fit_gaussian
 
-__all__ = ["fit", "train", "call", "Result",
+__all__ = ["fit", "fit_gaussian", "train", "call", "Result",
            "load_inputs", "get_out_dir", "DEFAULT_OPTS", "validate_inputs",
            "setup_logging", "get_logger",
            "call_spots", "spots_dataframe",
-           "GeneNet", "selfsup_loss", "reconstruct"]
+           "GeneNet", "GaussianGeneClassifier", "selfsup_loss", "reconstruct"]

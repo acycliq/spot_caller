@@ -18,8 +18,10 @@ def main(inputs_path):
     d = sc.load_inputs(inputs_path)
     print("inputs:", d["meta"])
 
-    res = sc.fit(d["colours"], d["dictionary"], d["gene_names"],
-                 d["positions"], d["intensity"], omp_score=d.get("omp_score"))
+    # Phase 0: the parameter-free single-gene Gaussian classifier (no training). See
+    # notes/caller/IMPLEMENTATION_GUIDE.md / notes/caller/EXPERIMENT_LOG.md. sigma = sharpness (not the call).
+    res = sc.fit_gaussian(d["colours"], d["dictionary"], d["gene_names"],
+                         d["positions"], d["intensity"], omp_score=d.get("omp_score"), sigma=0.1)
 
     out = res.save(sc.get_out_dir("default"))   # data/tsv/spots.tsv + data/viewer_data/arrow_spots/
     print(f"wrote {out}   {len(res)} spots   {res.spots.Gene.nunique()} genes")

@@ -78,3 +78,49 @@ def reconstruct(colours, dictionary, probs):
     ones = torch.ones_like(colours)
     b = _brightness(colours, m, ones)
     return b * m, b
+
+
+class GaussianGeneClassifier(nn.Module):
+    """Parameter-free single-gene Gaussian classifier (guide Phase 0), packaged as a model so the
+    existing call_spots / Result / save pipeline serialises it with no other changes.
+
+    Not a neural network: no learned weights, no training. Each gene is one Gaussian hypothesis
+    x ~ N(b_g*code_g + n_g*u, sigma^2); we fit (b_g, n_g) by least squares and softmax the
+    per-gene log-likelihoods into a posterior over which single gene the spot is.
+
+    For each gene g it fits a brightness b_g >= 0 and a channel-0 nuisance n_g by least squares over
+    the visible rounds, then the residual r_g = ||x - b_g*code_g - n_g*u||^2 / ||x||^2 in [0,1]
+    (0 = perfect single-gene fit). forward returns the log-posterior logits -r_g / (2*sigma^2), so
+    softmax over genes is the per-spot posterior. Each gene is scored on its OWN code alone: there is
+    no blend sum_g p_g*code_g anywhere. u is the channel-0 direction (1 in channel 0 for every round),
+    which soaks up the variable channel-0 nuisance so it does not corrupt the fit.
+    """
+
+    def __init__(self, dictionary, sigma=0.1):
+        super().__init__()
+        D = torch.as_tensor(dictionary).float()
+        G, R, C = D.shape
+        self.G, self.R, self.C = G, R, C
+        self.sigma = float(sigma)
+        self.register_buffer("D", D)                         # (G,R,C) codes
+        self.register_buffer("dd_r", (D * D).sum(2))         # (G,R) per-round code energy
+        self.register_buffer("du_r", D[:, :, 0])             # (G,R) per-round code.u  (u lives in channel 0)
+        self._dev = nn.Parameter(torch.zeros(()), requires_grad=False)   # lets callers read .device
+
+    def forward(self, x, vis):
+        # x:(n,R,C)  vis:(n,R) 1=visible. Fit (b>=0, n) per gene over visible rounds; logits=-r/(2 sigma^2).
+        w = vis[:, :, None]
+        xw = x * w
+        cx = torch.einsum("grc,nrc->ng", self.D, xw)         # (n,G) code.x over visible
+        ux = xw[:, :, 0].sum(1)                              # (n,)  u.x  over visible
+        xx = (xw * xw).sum((1, 2)).clamp_min(1e-8)           # (n,)  x.x  over visible
+        cc = torch.einsum("nr,gr->ng", vis, self.dd_r)       # (n,G) code.code over visible
+        cu = torch.einsum("nr,gr->ng", vis, self.du_r)       # (n,G) code.u    over visible
+        uu = vis.sum(1, keepdim=True)                        # (n,1) u.u = number of visible rounds
+        det = (cc * uu - cu * cu).clamp_min(1e-8)
+        b = ((uu * cx - cu * ux[:, None]) / det).clamp_min(0)
+        nu = (cc * ux[:, None] - cu * cx) / det
+        resid = (xx[:, None] - 2 * b * cx - 2 * nu * ux[:, None]
+                 + b * b * cc + 2 * b * nu * cu + nu * nu * uu)   # (n,G)
+        r = (resid / xx[:, None]).clamp_min(0)
+        return -r / (2.0 * self.sigma * self.sigma)              # (n,G) logits

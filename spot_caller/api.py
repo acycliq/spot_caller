@@ -25,6 +25,7 @@ import torch
 
 from .config import DEFAULT_OPTS
 from .train import train as _train_arrays
+from .model import GaussianGeneClassifier
 from .infer import call_spots
 from .export import spots_dataframe
 from .result import Result
@@ -70,6 +71,22 @@ def call(model, colours, gene_names, positions, intensity, opts=None, *, omp_sco
     return spots_dataframe(gene_names, gene_idx, positions, intensity,
                            score=_score_column(omp_score),
                            gene_array=gene_array, gene_probs=gene_probs)
+
+
+def fit_gaussian(colours, dictionary, gene_names, positions, intensity, opts=None,
+                *, omp_score=None, sigma=0.1):
+    """Call every spot with the parameter-free single-gene Gaussian classifier (NO training,
+    guide Phase 0). Same output shape as fit(): returns a Result. `sigma` sets the posterior
+    temperature (smaller = sharper); it does not change the hard call (argmin residual)."""
+    validate_inputs(colours, dictionary, gene_names, positions, intensity)
+    score = _score_column(omp_score)   # require omp_score up front
+    cfg = _resolve(opts)
+    clf = GaussianGeneClassifier(dictionary, sigma=sigma).to(cfg["device"])
+    gene_idx, pmax, gene_array, gene_probs = call_spots(clf, np.asarray(colours),
+                                                        device=cfg["device"], bs=50_000)
+    return Result(clf, colours, dictionary, gene_names, positions, intensity,
+                  gene_idx, pmax, device=cfg["device"], score=score,
+                  gene_array=gene_array, gene_probs=gene_probs)
 
 
 def fit(colours, dictionary, gene_names, positions, intensity, opts=None,
